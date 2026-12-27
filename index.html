@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>ArnabX Data Forge | SQL & Schema Studio</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+    body{background:#050811;color:#f8fafc;padding:1.5rem;max-width:1150px;margin:auto}
+    header{margin-bottom:1.5rem;border-bottom:1px solid #1e293b;padding-bottom:1rem}
+    h1{color:#f59e0b;font-size:1.8rem} p{color:#94a3b8;font-size:0.9rem;margin-top:0.3rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem}
+    .card{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:1.3rem}
+    h2{color:#38bdf8;font-size:1.1rem;margin-bottom:0.6rem}
+    input,textarea,button{width:100%;padding:0.68rem;margin-top:0.55rem;border-radius:8px;border:1px solid #334155;background:#050811;color:#fff;font-size:0.88rem}
+    button{background:#d97706;border:none;font-weight:bold;cursor:pointer}
+    pre{margin-top:0.8rem;padding:0.75rem;background:#050811;border-radius:8px;font-size:0.82rem;overflow-x:auto;color:#fcd34d;border:1px solid #1e293b}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗄️ ArnabX Data Forge</h1>
+    <p>In-Browser SQL Query Sandbox · JSON-to-SQL Schema Builder · Mock Data Seeder · SQL Formatter</p>
+  </header>
+  <div class="grid">
+    <div class="card">
+      <h2>⚡ Live SQL Query Sandbox</h2>
+      <input id="sqlIn" value="SELECT name, role, stars FROM devs WHERE stars > 10 ORDER BY stars DESC">
+      <button onclick="runSql()">Execute Query</button>
+      <pre id="sqlOut"></pre>
+    </div>
+    <div class="card">
+      <h2>🔄 JSON to SQL Schema Builder</h2>
+      <textarea id="jsonIn" rows="4">[{"id":1,"name":"Arnab","active":true},{"id":2,"name":"Nexus","active":true}]</textarea>
+      <button onclick="toSql()">Generate CREATE + INSERT</button>
+      <pre id="schemaOut"></pre>
+    </div>
+    <div class="card">
+      <h2>🎲 Mock Dataset Seeder</h2>
+      <input id="cntIn" type="number" value="3" min="1" max="20">
+      <button onclick="seedData()">Generate Mock JSON</button>
+      <pre id="seedOut"></pre>
+    </div>
+    <div class="card">
+      <h2>✨ SQL Keyword Formatter</h2>
+      <textarea id="fmtIn" rows="3">select id, email from users where status = 'active' order by created_at desc;</textarea>
+      <button onclick="fmtSql()">Beautify SQL</button>
+      <pre id="fmtOut"></pre>
+    </div>
+  </div>
+  <script>
+    const devs = [
+      {id:1, name:'Arnab', role:'Full-Stack', stars:45},
+      {id:2, name:'Riya', role:'AI Engineer', stars:28},
+      {id:3, name:'Kabir', role:'DevOps', stars:19},
+      {id:4, name:'Ayan', role:'Frontend', stars:8}
+    ];
+    function runSql(){
+      const q = sqlIn.value.trim();
+      let res = [...devs];
+      const wm = q.match(/WHERE\s+stars\s*>\s*(\d+)/i);
+      if(wm) res = res.filter(r => r.stars > +wm[1]);
+      if(/ORDER BY\s+stars\s+DESC/i.test(q)) res.sort((a,b)=>b.stars-a.stars);
+      sqlOut.textContent = JSON.stringify(res, null, 2);
+    }
+    function toSql(){
+      try {
+        const arr = JSON.parse(jsonIn.value);
+        const keys = Object.keys(arr[0]);
+        const cols = keys.map(k => `  ${k} ${typeof arr[0][k]==='number'?'INT':(typeof arr[0][k]==='boolean'?'BOOLEAN':'VARCHAR(255)')}`).join(',\n');
+        const vals = arr.map(r => '(' + keys.map(k => typeof r[k]==='string'?`'${r[k]}'`:r[k]).join(', ') + ')').join(',\n');
+        schemaOut.textContent = `CREATE TABLE records (\n${cols}\n);\n\nINSERT INTO records (${keys.join(', ')}) VALUES\n${vals};`;
+      } catch(e) { schemaOut.textContent = 'Invalid JSON array'; }
+    }
+    function seedData(){
+      const n = Math.min(20, Math.max(1, +cntIn.value||3));
+      const names = ['Arnab','Dev','Sara','Neel','Zoya','Rohan'];
+      const out = Array.from({length:n}, (_,i)=>({id:101+i, user:names[i%names.length]+(i+1), plan:i%2===0?'Pro':'Free'}));
+      seedOut.textContent = JSON.stringify(out, null, 2);
+    }
+    function fmtSql(){
+      const kws = ['select','from','where','order by','group by','limit','insert into','values','update','set','delete'];
+      let s = fmtIn.value;
+      kws.forEach(k => s = s.replace(new RegExp('\\b'+k+'\\b','gi'), '\n'+k.toUpperCase()));
+      fmtOut.textContent = s.trim();
+    }
+    runSql(); toSql(); seedData(); fmtSql();
+  </script>
+</body>
+</html>
