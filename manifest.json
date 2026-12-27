@@ -1,0 +1,9 @@
+{
+  "name": "ArnabX Data Forge",
+  "short_name": "Data Forge",
+  "description": "In-Browser SQL Query Sandbox, JSON-to-SQL Schema & Mock Seeder",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050811",
+  "theme_color": "#38bdf8"
+}
